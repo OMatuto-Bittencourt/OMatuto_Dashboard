@@ -327,7 +327,7 @@ export async function modeloDados(): Promise<Tabela[]> {
       from pg_class c
       join pg_namespace n on n.oid = c.relnamespace
       left join pg_stat_user_tables s on s.relid = c.oid
-      where n.nspname in ('colibri_matuto', 'rh_matuto', '3s_matuto', '${S}') and c.relkind in ('r', 'v')
+      where n.nspname in ('colibri_matuto', 'rh_matuto', '3s_matuto', 'everest_matuto', '${S}') and c.relkind in ('r', 'v')
     ),
     pk as (
       select con.conrelid as oid,
