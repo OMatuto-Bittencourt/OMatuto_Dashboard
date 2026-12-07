@@ -1,4 +1,3 @@
-import Link from "next/link";
 import { after } from "next/server";
 import BarChart from "@/components/BarChart";
 import MonthSelect from "@/components/MonthSelect";
@@ -182,22 +181,7 @@ export default async function Page({ searchParams }: { searchParams: Promise<{ m
           Os indicadores de folha/faturamento ficam ocultos até o mês estar completo.
         </Alert>
       )}
-      {folhas ? (
-        <Alert variante="info" titulo="Folha completa, do Everest:">
-          salários, férias, rescisões, encargos e benefícios pagos pela loja, o mesmo total do DRE. Aqui o faturamento inclui a taxa de
-          serviço, por isso o % fica um pouco menor que no DRE.{" "}
-          <Link prefetch={false} href={`/dre/folha?de=${mes}&ate=${mes}`} className="font-semibold text-foreground underline underline-offset-3">
-            Ver a folha no DRE e a comparação com o TOTVS
-          </Link>
-        </Alert>
-      ) : (
-        <Alert variante="aviso" titulo="Folha parcial:">
-          custo = salário pago + FGTS estimado (8%), do TOTVS. Não inclui INSS patronal, RAT/FAP, terceiros, benefícios e provisões
-          (encargos do RM ainda vazios).{" "}
-          {everest.length > 0 && "Quando o Everest fecha o mês, a tela passa a usar a folha completa dele. "}
-          Use o % folha/faturamento para comparar lojas entre si, não como número oficial.
-        </Alert>
-      )}
+      {/* De onde vem a folha (Everest completa ou TOTVS parcial) está explicado em Modelo de dados. */}
 
       <section className="grid grid-cols-2 gap-3 sm:gap-4 md:grid-cols-3 xl:grid-cols-6" aria-label="Indicadores do mês">
         <KpiCard

@@ -1,6 +1,9 @@
+import Link from "next/link";
 import TabelaChaves, { type Chave } from "@/components/modelo/TabelaChaves";
 import TabelaObjetos from "@/components/modelo/TabelaObjetos";
+import Card from "@/components/ui/Card";
 import Codigo from "@/components/ui/Codigo";
+import { IconeUsuarios } from "@/components/ui/icones";
 import PageHeader from "@/components/ui/PageHeader";
 import { modeloDados, SCHEMA_PAINEL } from "@/lib/queries";
 
@@ -46,6 +49,29 @@ export default async function Page() {
           </div>
         }
       />
+
+      <Card titulo="Folha na Visão geral: de onde vem o custo" icone={IconeUsuarios}>
+        <div className="grid gap-3 text-sm text-foreground-suave">
+          <p className="m-0">
+            <b className="font-semibold text-foreground">Folha completa, do Everest</b> (meses que o Everest já fechou): salários, férias,
+            rescisões, encargos e benefícios pagos pela loja, lançados no contas a pagar. É o mesmo total da linha &quot;Folha de
+            pagamento&quot; do DRE. Na Visão geral o faturamento inclui a taxa de serviço, por isso o % folha/faturamento fica um pouco
+            menor que no DRE. O número de funcionários continua vindo do TOTVS RM.
+          </p>
+          <p className="m-0">
+            <b className="font-semibold text-foreground">Folha parcial, do TOTVS RM</b> (meses que o Everest ainda não fechou): salário
+            pago + FGTS estimado (8%). Não inclui INSS patronal, RAT/FAP, terceiros, benefícios e provisões, porque os encargos do RM
+            ainda vêm vazios. Serve para comparar lojas entre si, não como número oficial.
+          </p>
+          <p className="m-0">
+            O card do mês diz qual das duas está em uso (&quot;Folha completa&quot; ou &quot;Folha parcial&quot;). A variação de folha
+            contra o mês anterior só aparece quando os dois meses têm a mesma fonte.{" "}
+            <Link prefetch={false} href="/dre/folha" className="font-semibold text-foreground underline underline-offset-3">
+              Ver a folha no DRE e a comparação Everest × TOTVS
+            </Link>
+          </p>
+        </div>
+      </Card>
 
       <TabelaObjetos titulo="Colibri (colibri_matuto)" sistema="colibri" objetos={doSchema("colibri_matuto")} />
       <TabelaObjetos titulo="TOTVS RM (rh_matuto)" sistema="rm" objetos={doSchema("rh_matuto")} />
