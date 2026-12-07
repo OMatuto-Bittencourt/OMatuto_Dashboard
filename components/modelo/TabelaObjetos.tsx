@@ -2,14 +2,14 @@
 
 import Codigo from "@/components/ui/Codigo";
 import DataTable, { type CartaoMobile, type Coluna, type Filtro } from "@/components/ui/DataTable";
-import { IconeCartao, IconeGraficoBarras, IconeLoja, IconeUsuarios, type Icone } from "@/components/ui/icones";
+import { IconeCartao, IconeGraficoBarras, IconeLoja, IconeRecibo, IconeUsuarios, type Icone } from "@/components/ui/icones";
 import Pill from "@/components/ui/Pill";
 import { fmtInt } from "@/lib/format";
 import type { Tabela } from "@/lib/queries";
 
 /** Sistema de origem do schema (define o ícone do card). */
-export type Sistema = "colibri" | "rm" | "3s" | "painel";
-const ICONES: Record<Sistema, Icone> = { colibri: IconeLoja, rm: IconeUsuarios, "3s": IconeCartao, painel: IconeGraficoBarras };
+export type Sistema = "colibri" | "rm" | "3s" | "everest" | "painel";
+const ICONES: Record<Sistema, Icone> = { colibri: IconeLoja, rm: IconeUsuarios, "3s": IconeCartao, everest: IconeRecibo, painel: IconeGraficoBarras };
 
 const PillTipo = ({ t }: { t: Tabela }) => <Pill tom={t.tipo === "view" ? "marca" : "neutro"}>{t.tipo}</Pill>;
 const linhas = (t: Tabela) => (t.tipo === "view" ? "–" : fmtInt(t.linhas));

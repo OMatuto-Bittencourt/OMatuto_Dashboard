@@ -18,6 +18,11 @@ const CHAVES: Chave[] = [
   { tabela: "dashboard.coligada_loja", chave: "codcoligada + vigente_de", uso: "Ponte Colibri × RM: várias coligadas podem apontar para uma loja; cada coligada aponta para uma única loja por período." },
   { tabela: "3s_matuto.lojas", chave: "store_id", uso: "Identificador da loja no 3S (BOH e-Deploy). Os relatórios do 3S trazem o store_code (ex.: \"0007\"), traduzido para store_id na carga. O CNPJ da loja serve só para conferir a correspondência com a loja do Colibri e a coligada do RM; nunca ligar pelo código nem pelo número." },
   { tabela: "3s_matuto.vendas_diarias / vendas_hora / dre_mensal / delivery_diario", chave: "periodo_inicio + periodo_fim + loja_codigo (+ data / hora no JSON)", uso: "Respostas das APIs do 3S em JSON (coluna linha), substituídas por período a cada sincronização do n8n; loja_id = store_id da loja. Histórico e erros em 3s_matuto.sync_log." },
+  { tabela: "everest_matuto.empresas", chave: "empresa (loja_id)", uso: "Empresa do Everest (CNPJ). Várias empresas podem somar na mesma loja do painel pelo loja_id, como nas churrascarias; empresa sem loja_id é contada à parte, nunca descartada. Ligação conferida pelo CNPJ e pela venda recebida em cartão." },
+  { tabela: "everest_matuto.cap_titulos", chave: "empresa + fornecedor + serie + titulo + parcela", uso: "Contas a pagar, base das despesas do DRE (valor do título, por d_competencia). A série TAG é soma de títulos BAIXADOS e fica fora, para não contar duas vezes." },
+  { tabela: "everest_matuto.adc_compras_itens", chave: "empresa_nome + fornecedor + nr_danfe + seq", uso: "Itens das notas de compra. Liga ao título por empresa + fornecedor + nota (n_fiscal = nr_danfe) e só define quanto do título vai para cada linha do DRE; o valor não é somado de novo." },
+  { tabela: "everest_matuto.car_titulos / car_movimentos", chave: "empresa + serie + titulo + parcela (+ seq)", uso: "Contas a receber e seus movimentos. As taxas de cartão, vales e iFood do DRE são a operação 149 menos o estorno 153." },
+  { tabela: `${SCHEMA_PAINEL}.dre_depara`, chave: "tipo_regra + chave + vigente_de", uso: "Regra que leva fornecedor, item, família ou cliente a uma linha do DRE (dre_linhas). Sem regra vai para \"A classificar\". Para mudar a partir de um mês, feche a vigência e crie outra regra." },
   { tabela: `${SCHEMA_PAINEL}.loja_3s`, chave: "store_id", uso: "Ponte 3S × painel: liga a loja do 3S ao loja_id do Colibri a partir da data de migração (vigente_de), para a loja ter histórico contínuo. Loja que só existe no 3S recebe loja_id próprio (\"3s-<store_id>\"). Correspondência encontrada pelo CNPJ e gravada com vigência." },
 ];
 
@@ -45,6 +50,11 @@ export default async function Page() {
               <b className="font-semibold">Fluxo 3S:</b> venda (<Codigo>store_code</Codigo> → <Codigo>store_id</Codigo> → <Codigo>loja_3s</Codigo> →{" "}
               <Codigo>loja_id</Codigo>, a partir da data de migração) → mesma <Codigo>coligada_loja</Codigo> → folha. O CNPJ é usado para encontrar a
               correspondência; o <Codigo>loja_id</Codigo> é a chave de relacionamento.
+            </p>
+            <p className="m-0">
+              <b className="font-semibold">Fluxo Everest (DRE):</b> título do contas a pagar (<Codigo>empresa</Codigo> →{" "}
+              <Codigo>empresas.loja_id</Codigo>) → itens da nota (rateio) → <Codigo>dre_depara</Codigo> → linha do DRE. Carga manual por
+              planilha, registrada em <Codigo>ingestoes</Codigo>.
             </p>
           </div>
         }
@@ -76,6 +86,7 @@ export default async function Page() {
       <TabelaObjetos titulo="Colibri (colibri_matuto)" sistema="colibri" objetos={doSchema("colibri_matuto")} />
       <TabelaObjetos titulo="TOTVS RM (rh_matuto)" sistema="rm" objetos={doSchema("rh_matuto")} />
       <TabelaObjetos titulo="3S Checkout (3s_matuto)" sistema="3s" objetos={doSchema("3s_matuto")} />
+      <TabelaObjetos titulo="Everest (everest_matuto)" sistema="everest" objetos={doSchema("everest_matuto")} />
       <TabelaObjetos titulo={`Dashboard (${SCHEMA_PAINEL}) – ligação e views de análise`} sistema="painel" objetos={doSchema(SCHEMA_PAINEL)} />
     </div>
   );
