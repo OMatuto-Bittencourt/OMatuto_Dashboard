@@ -7,8 +7,9 @@ Dashboard interno que cruza o **faturamento do PDV Colibri** com a **folha do TO
 
 | Rota | Conteúdo |
 |---|---|
-| `/` | Visão geral: KPIs do mês, faturamento mensal e diário da rede, tabela por loja (faturamento, ticket, folha parcial, folha/faturamento, status) |
+| `/` | Visão geral: KPIs do mês, faturamento mensal e diário da rede, tabela por loja (faturamento, ticket, folha, folha/faturamento, status) |
 | `/vendas` | Vendas por mês e loja: faturamento diário, faturamento médio por hora, modo de venda, meio de pagamento e entregas |
+| `/dre` | DRE por competência: período e loja, análise vertical e horizontal, e detalhe de cada linha até o lançamento e os itens da nota ([regras](docs/DRE.md)) |
 | `/ligacao` | Ligação Colibri × RM: pendências, ligações vigentes e coligadas classificadas fora de loja |
 | `/modelo` | Modelo de dados: tabelas, views, PKs e FKs lidas do catálogo do Postgres |
 
@@ -16,6 +17,8 @@ Dashboard interno que cruza o **faturamento do PDV Colibri** com a **folha do TO
 
 - `colibri_matuto` e `rh_matuto`: carregados pelo n8n, dados brutos em JSON (`dados`). Não alterar.
 - `dashboard`: ligação loja × coligada e views tipadas usadas pelo app. Não é tocado pelos syncs.
+  O DRE precisa de `supabase/dre.sql`, rodado depois de `dashboard.sql`.
+- `everest_matuto` e `"3s_matuto"`: financeiro/compras (Everest) e vendas do PDV 3S. Dados brutos, lidos pelas views.
 
 ## Chave de relacionamento
 
@@ -32,7 +35,8 @@ relatorio_linhas.dados (texto da loja) ──> dashboard.vw_loja_chaves ──> 
 - Folha × faturamento só é exibido para meses fechados com todos os dias de venda sincronizados
   (`dashboard.vw_cobertura_colibri`).
 
-**Limitação atual:** o custo de folha é parcial (salário pago + FGTS estimado de 8%). Não inclui INSS patronal,
+**Folha da Visão geral:** nos meses completos no Everest é a folha completa, igual à do DRE ([regras](docs/DRE.md)). Nos demais, o
+custo vem do TOTVS e é parcial (salário pago + FGTS estimado de 8%). Não inclui INSS patronal,
 RAT/FAP, terceiros, benefícios e provisões, porque a tabela `rh_matuto.encargos` ainda está vazia.
 
 ## Variáveis de ambiente
@@ -53,10 +57,12 @@ Recomenda-se um usuário dedicado, só com leitura nos dados e gravação nessas
 create role dashboard_ro login password 'TROQUE_ESTA_SENHA';
 
 -- leitura
-grant usage on schema colibri_matuto, rh_matuto, dashboard to dashboard_ro;
-grant select on all tables in schema colibri_matuto, rh_matuto, dashboard to dashboard_ro;
+grant usage on schema colibri_matuto, rh_matuto, everest_matuto, "3s_matuto", dashboard to dashboard_ro;
+grant select on all tables in schema colibri_matuto, rh_matuto, everest_matuto, "3s_matuto", dashboard to dashboard_ro;
 alter default privileges in schema colibri_matuto grant select on tables to dashboard_ro;
 alter default privileges in schema rh_matuto grant select on tables to dashboard_ro;
+alter default privileges in schema everest_matuto grant select on tables to dashboard_ro;
+alter default privileges in schema "3s_matuto" grant select on tables to dashboard_ro;
 alter default privileges in schema dashboard grant select on tables to dashboard_ro;
 
 -- gravação só onde o app precisa (login, troca de senha, admin de contas)
@@ -96,4 +102,5 @@ Configure as variáveis acima no serviço do Easypanel.
 npm ci
 cp .env.example .env.local   # preencher
 npm run dev
+npm test        # cálculos do DRE
 ```

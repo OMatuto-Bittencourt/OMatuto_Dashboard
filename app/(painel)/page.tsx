@@ -1,3 +1,4 @@
+import { after } from "next/server";
 import BarChart from "@/components/BarChart";
 import MonthSelect from "@/components/MonthSelect";
 import Alert from "@/components/ui/Alert";
@@ -19,6 +20,8 @@ import {
   IconeUsuarios,
 } from "@/components/ui/icones";
 import TabelaLojas, { type LinhaLoja, type StatusLoja } from "@/components/visao-geral/TabelaLojas";
+import { aquecerDre, faltaScript, folhaEverest } from "@/lib/dre";
+import { folhaDoMes, serieComFolha, type FolhaLoja } from "@/lib/dre-calculo";
 import { div, fmtBRL2, fmtBRLCurto, fmtData, fmtInt, fmtMes, fmtPct } from "@/lib/format";
 import { atualizacao, cobertura, diarioDoMes, lojasDoMes, meses, serieRede, type Cobertura, type LojaMes, type SerieMes } from "@/lib/queries";
 
@@ -40,11 +43,18 @@ function status(l: LojaMes, ultimaData: string | null, checarRecencia: boolean):
   const temVenda = (l.faturamento ?? 0) > 0;
   const temFolha = (l.custo_folha ?? 0) > 0;
   if (!temVenda && temFolha) return { tipo: "folha_sem_venda", texto: "Folha sem venda" };
-  if (temVenda && !l.coligadas) return { tipo: "sem_coligada", texto: "Sem coligada" };
+  if (temVenda && !temFolha && !l.coligadas) return { tipo: "sem_coligada", texto: "Sem coligada" };
   if (checarRecencia && l.ultima_venda && ultimaData && diasEntre(l.ultima_venda, ultimaData) > 3)
     return { tipo: "sem_venda_recente", texto: `Sem venda desde ${fmtData(l.ultima_venda)}` };
   return { tipo: "ok", texto: "OK" };
 }
+
+/** Folha completa do Everest. Sem as tabelas do DRE no banco (supabase/dre.sql), a tela segue com a folha parcial do TOTVS. */
+const folhaCompleta = (): Promise<FolhaLoja[]> =>
+  folhaEverest().catch((e) => {
+    if (faltaScript(e)) return [];
+    throw e;
+  });
 
 /** Folha × faturamento só é comparável com o mês fechado e todos os dias de venda sincronizados. */
 const comparavel = (c?: Cobertura) => !!c && c.completo && c.mes_fechado;
@@ -59,31 +69,37 @@ function rotuloMes(m: string, c?: Cobertura): string {
 /**
  * Variações contra o mês anterior, todas tiradas da mesma série (vw_loja_fat_folha_mensal).
  * Só existem quando os DOIS meses estão completos — comparar mês parcial distorce.
+ * As de folha exigem também a mesma fonte: a do Everest é o custo completo e a do TOTVS é parcial.
  */
-function variacoes(atual?: SerieMes, anterior?: SerieMes) {
+type SerieFonte = ReturnType<typeof serieComFolha<SerieMes>>[number];
+function variacoes(atual?: SerieFonte, anterior?: SerieFonte) {
   if (!atual || !anterior) return null;
   const rel = (a: number | null, b: number | null) => (a !== null && b !== null && b !== 0 ? a / b - 1 : null);
   const titulo = `Comparado a ${fmtMes(anterior.mes)}`;
   const v = (valor: number | null, tipo: Variacao["tipo"], melhor: Variacao["melhor"], rotulo?: string): Variacao | null =>
     valor === null ? null : { valor, tipo, melhor, rotulo, titulo };
+  const mesmaFonte = atual.fonte === anterior.fonte;
   const folhaFat = (s: SerieMes) => div(s.custo_folha, s.fat_com_folha);
-  const fatFunc = (s: SerieMes) => div(s.fat_com_folha, s.headcount);
+  const fatFunc = (s: SerieFonte) => div(s.fat_equipe, s.headcount);
   const pa = folhaFat(atual);
   const pb = folhaFat(anterior);
   return {
     faturamento: v(rel(atual.faturamento, anterior.faturamento), "percentual", "alta", "vs. mês anterior"),
     clientes: v(rel(atual.pessoas, anterior.pessoas), "percentual", "alta"),
     // Folha subir não é bom nem ruim sozinho (acompanha a receita); o juízo fica no % folha/fat.
-    folha: v(rel(atual.custo_folha, anterior.custo_folha), "percentual", "neutro"),
-    folhaFat: v(pa !== null && pb !== null ? pa - pb : null, "pontos", "baixa"),
+    folha: mesmaFonte ? v(rel(atual.custo_folha, anterior.custo_folha), "percentual", "neutro") : null,
+    folhaFat: v(mesmaFonte && pa !== null && pb !== null ? pa - pb : null, "pontos", "baixa"),
     fatFunc: v(rel(fatFunc(atual), fatFunc(anterior)), "percentual", "alta"),
   };
 }
 
 export default async function Page({ searchParams }: { searchParams: Promise<{ mes?: string; senha?: string }> }) {
   const sp = await searchParams;
-  const [lista, serie, upd, cob] = await Promise.all([meses(), serieRede(), atualizacao(), cobertura()]);
+  const [lista, serieTotvs, upd, cob, everest] = await Promise.all([meses(), serieRede(), atualizacao(), cobertura(), folhaCompleta()]);
   if (lista.length === 0) return <p>Nenhum dado encontrado.</p>;
+
+  // Depois de responder, deixa o DRE pronto: quem abrir em seguida não espera a primeira leitura.
+  if (everest.length) after(aquecerDre);
 
   const cobMes = Object.fromEntries(cob.map((c) => [c.mes, c]));
   const padrao = lista.find((m) => comparavel(cobMes[m])) ?? lista.find((m) => cobMes[m]) ?? lista[0];
@@ -91,7 +107,9 @@ export default async function Page({ searchParams }: { searchParams: Promise<{ m
   const c = cobMes[mes];
   const ok = comparavel(c);
 
-  const [lojas, diario] = await Promise.all([lojasDoMes(mes), diarioDoMes(mes)]);
+  const [lojasTotvs, diario] = await Promise.all([lojasDoMes(mes), diarioDoMes(mes)]);
+  const folhas = folhaDoMes(everest, mes);
+  const lojas = folhas ? lojasTotvs.map((l) => ({ ...l, custo_folha: folhas.get(l.loja_id) ?? null })) : lojasTotvs;
   const rotulos = Object.fromEntries(lista.map((m) => [m, rotuloMes(m, cobMes[m])]));
 
   const comVenda = lojas.filter((l) => (l.faturamento ?? 0) > 0);
@@ -99,12 +117,16 @@ export default async function Page({ searchParams }: { searchParams: Promise<{ m
   const pessoas = comVenda.reduce((s, l) => s + (l.pessoas ?? 0), 0);
   const ligadas = comVenda.filter((l) => l.custo_folha !== null);
   const fatLig = ligadas.reduce((s, l) => s + (l.faturamento ?? 0), 0);
-  const folha = lojas.reduce((s, l) => s + (l.custo_folha ?? 0), 0);
+  // No Everest soma todas as lojas, inclusive sem venda no mês: é o mesmo total da linha "Folha de pagamento" do DRE.
+  const folha = folhas ? [...folhas.values()].reduce((s, v) => s + v, 0) : lojas.reduce((s, l) => s + (l.custo_folha ?? 0), 0);
   const hc = lojas.reduce((s, l) => s + (l.headcount_pago ?? 0), 0);
   const folhaLig = ligadas.reduce((s, l) => s + (l.custo_folha ?? 0), 0);
-  const hcLig = ligadas.reduce((s, l) => s + (l.headcount_pago ?? 0), 0);
+  const comEquipe = ligadas.filter((l) => l.headcount_pago);
+  const fatEquipe = comEquipe.reduce((s, l) => s + (l.faturamento ?? 0), 0);
+  const hcLig = comEquipe.reduce((s, l) => s + (l.headcount_pago ?? 0), 0);
   const semLigacao = comVenda.length - ligadas.length;
 
+  const serie = serieComFolha(serieTotvs, everest);
   const ant = mesAnterior(mes);
   const delta = ok && comparavel(cobMes[ant]) ? variacoes(serie.find((s) => s.mes === mes), serie.find((s) => s.mes === ant)) : null;
 
@@ -132,8 +154,8 @@ export default async function Page({ searchParams }: { searchParams: Promise<{ m
         titulo="Visão geral da rede"
         descricao={
           <>
-            Faturamento do PDV Colibri cruzado com a folha do TOTVS RM por loja. Vendas sincronizadas até{" "}
-            {fmtData(upd.colibri_ultima_data)} (sync {upd.colibri_sync ?? "–"}) · folha até{" "}
+            Faturamento do PDV cruzado com a folha por loja: {folhas ? "total do Everest e funcionários do TOTVS RM" : "TOTVS RM"}. Vendas sincronizadas até{" "}
+            {fmtData(upd.colibri_ultima_data)} (sync {upd.colibri_sync ?? "–"}) · folha do TOTVS até{" "}
             {upd.rm_ultima_competencia ? fmtMes(upd.rm_ultima_competencia) : "–"} (sync {upd.rm_sync ?? "–"}).
           </>
         }
@@ -159,10 +181,7 @@ export default async function Page({ searchParams }: { searchParams: Promise<{ m
           Os indicadores de folha/faturamento ficam ocultos até o mês estar completo.
         </Alert>
       )}
-      <Alert variante="aviso" titulo="Folha parcial:">
-        custo = salário pago + FGTS estimado (8%). Não inclui INSS patronal, RAT/FAP, terceiros, benefícios e provisões (encargos
-        do RM ainda vazios). Use o % folha/faturamento para comparar lojas entre si, não como número oficial.
-      </Alert>
+      {/* De onde vem a folha (Everest completa ou TOTVS parcial) está explicado em Modelo de dados. */}
 
       <section className="grid grid-cols-2 gap-3 sm:gap-4 md:grid-cols-3 xl:grid-cols-6" aria-label="Indicadores do mês">
         <KpiCard
@@ -183,28 +202,28 @@ export default async function Page({ searchParams }: { searchParams: Promise<{ m
         />
         <KpiCard
           icone={IconeLoja}
-          rotulo="Folha parcial (lojas ligadas)"
+          rotulo={folhas ? "Folha completa" : "Folha parcial (lojas ligadas)"}
           valor={fmtBRLCurto(folha)}
-          detalhe={`${fmtInt(hc)} funcionários pagos`}
+          detalhe={folhas && !hc ? "sem funcionários do TOTVS neste mês" : `${fmtInt(hc)} funcionários pagos`}
           variacao={delta?.folha}
         />
         <KpiCard
           icone={IconePercentual}
           rotulo="Folha / faturamento"
           valor={ok ? fmtPct(div(folhaLig, fatLig)) : "–"}
-          detalhe={ok ? `sobre ${fmtBRLCurto(fatLig)} das lojas ligadas` : "mês incompleto"}
+          detalhe={ok ? `sobre ${fmtBRLCurto(fatLig)} das lojas ${folhas ? "com folha" : "ligadas"}` : "mês incompleto"}
           variacao={delta?.folhaFat}
         />
         <KpiCard
           icone={IconeUsuario}
           rotulo="Faturamento por funcionário"
-          valor={ok ? fmtBRLCurto(div(fatLig, hcLig)) : "–"}
-          detalhe={ok ? "lojas ligadas" : "mês incompleto"}
+          valor={ok ? fmtBRLCurto(div(fatEquipe, hcLig)) : "–"}
+          detalhe={ok ? (hcLig ? "lojas ligadas" : "sem TOTVS neste mês") : "mês incompleto"}
           variacao={delta?.fatFunc}
         />
         <KpiCard
           icone={IconeLinkQuebrado}
-          rotulo="Lojas com venda sem coligada"
+          rotulo={folhas ? "Lojas com venda sem folha" : "Lojas com venda sem coligada"}
           horizontalMobile
           className="col-span-2 md:col-span-1"
           valor={semLigacao}
@@ -226,7 +245,7 @@ export default async function Page({ searchParams }: { searchParams: Promise<{ m
                 detalhe: [
                   `${fmtInt(s.pessoas)} clientes`,
                   cm ? `${cm.dias_sincronizados}/${cm.dias_esperados} dias sincronizados` : "",
-                  comparavel(cm) ? `folha/fat. ${fmtPct(div(s.custo_folha, s.fat_com_folha))}` : "mês incompleto",
+                  comparavel(cm) ? `folha${s.fonte === "everest" ? "" : " parcial"}/fat. ${fmtPct(div(s.custo_folha, s.fat_com_folha))}` : "mês incompleto",
                 ].filter(Boolean),
               };
             })}
@@ -251,7 +270,7 @@ export default async function Page({ searchParams }: { searchParams: Promise<{ m
         </Card>
       </section>
 
-      <TabelaLojas linhas={linhas} mes={mes} />
+      <TabelaLojas linhas={linhas} mes={mes} completa={!!folhas} />
     </div>
     </FiltrosMobileProvider>
   );
