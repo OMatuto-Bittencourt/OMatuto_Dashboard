@@ -3,12 +3,13 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { cn } from "@/lib/cn";
-import { IconeBanco, IconeBicicleta, IconeCasa, IconeLink, IconeSinal, IconeUsuarios } from "@/components/ui/icones";
+import { IconeBanco, IconeBicicleta, IconeCasa, IconeGraficoBarras, IconeLink, IconeSinal, IconeUsuarios } from "@/components/ui/icones";
 
 export const LINKS = [
   { href: "/", rotulo: "Visão geral", Icone: IconeCasa },
   { href: "/vendas", rotulo: "Vendas", Icone: IconeSinal },
   { href: "/delivery", rotulo: "Delivery", Icone: IconeBicicleta },
+  { href: "/dre", rotulo: "DRE", Icone: IconeGraficoBarras },
   { href: "/ligacao", rotulo: "Ligação Colibri + RM", Icone: IconeLink },
   { href: "/modelo", rotulo: "Modelo de dados", Icone: IconeBanco },
 ];
@@ -22,7 +23,7 @@ export default function Nav({ aoNavegar, admin = false }: { aoNavegar?: () => vo
   return (
     <nav aria-label="Principal" className="grid gap-1.5">
       {[...LINKS, ...(admin ? [LINK_ADMIN] : [])].map(({ href, rotulo, Icone }) => {
-        const ativo = path === href;
+        const ativo = path === href || (href !== "/" && path.startsWith(`${href}/`)); // subtelas (ex.: /dre/cmv)
         return (
           <Link
             key={href}

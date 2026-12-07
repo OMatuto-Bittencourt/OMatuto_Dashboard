@@ -50,7 +50,7 @@ const PillStatus = ({ s }: { s: StatusLoja }) => (
   </Pill>
 );
 
-function colunas(mes: string, maxFolhaFat: number): Coluna<LinhaLoja>[] {
+function colunas(mes: string, maxFolhaFat: number, completa: boolean): Coluna<LinhaLoja>[] {
   return [
     { id: "loja", titulo: "Loja", ordenar: (l) => l.loja, celula: (l) => <span className="font-semibold">{l.loja}</span>, classe: "whitespace-nowrap" },
     { id: "rede", titulo: "Rede", ordenar: (l) => l.rede, celula: (l) => <PillRede rede={l.rede} /> },
@@ -84,7 +84,7 @@ function colunas(mes: string, maxFolhaFat: number): Coluna<LinhaLoja>[] {
         ),
     },
     { id: "funcionarios", titulo: "Func. pagos", alinhar: "centro", ordenar: (l) => l.funcionarios, celula: (l) => fmtInt(l.funcionarios) },
-    { id: "folha", titulo: "Folha parcial", alinhar: "direita", ordenar: (l) => l.folha, celula: (l) => fmtBRL(l.folha), classe: "whitespace-nowrap" },
+    { id: "folha", titulo: completa ? "Folha" : "Folha parcial", alinhar: "direita", ordenar: (l) => l.folha, celula: (l) => fmtBRL(l.folha), classe: "whitespace-nowrap" },
     {
       id: "folhaFat",
       titulo: "Folha / fat.",
@@ -153,7 +153,8 @@ function cartaoLoja(l: LinhaLoja, maxFolhaFat: number): CartaoMobile {
   };
 }
 
-export default function TabelaLojas({ linhas, mes }: { linhas: LinhaLoja[]; mes: string }) {
+/** `completa`: folha do Everest (mês fechado). Senão é a parcial do TOTVS. */
+export default function TabelaLojas({ linhas, mes, completa }: { linhas: LinhaLoja[]; mes: string; completa: boolean }) {
   const maxFolhaFat = Math.max(0.0001, ...linhas.map((l) => l.folhaFat ?? 0));
   const acoes = (l: LinhaLoja): Acao[] => [
     { rotulo: "Ver vendas da loja", href: linkVendas(l, mes), icone: IconeSinal },
@@ -164,7 +165,7 @@ export default function TabelaLojas({ linhas, mes }: { linhas: LinhaLoja[]; mes:
       titulo={`Lojas · ${fmtMes(mes)}`}
       icone={IconeLoja}
       linhas={linhas}
-      colunas={colunas(mes, maxFolhaFat)}
+      colunas={colunas(mes, maxFolhaFat, completa)}
       chave={(l) => l.id}
       busca={{ placeholder: "Buscar loja, rede...", texto: (l) => `${l.loja} ${l.rede ?? ""}` }}
       filtros={filtros(linhas)}
@@ -177,8 +178,9 @@ export default function TabelaLojas({ linhas, mes }: { linhas: LinhaLoja[]; mes:
       cartaoMobile={(l) => cartaoLoja(l, maxFolhaFat)}
       rodape={
         <>
-          Folha atribuída à loja pelas ligações vigentes em <Codigo>dashboard.coligada_loja</Codigo> (várias coligadas podem somar na
-          mesma loja). Funcionários pagos = matrículas com salário pago na competência.
+          {completa && "Folha = total do Everest, por loja (mesmo valor do DRE). "}
+          {completa ? "Funcionários do TOTVS atribuídos" : "Folha atribuída"} à loja pelas ligações vigentes em{" "}
+          <Codigo>dashboard.coligada_loja</Codigo> (várias coligadas podem somar na mesma loja). Funcionários pagos = matrículas com salário pago na competência.
         </>
       }
     />
