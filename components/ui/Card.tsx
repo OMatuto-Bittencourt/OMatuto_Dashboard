@@ -5,6 +5,8 @@ import type { Icone } from "./icones";
 type Props = {
   titulo?: ReactNode;
   icone?: Icone;
+  /** Linha de apoio abaixo do título. */
+  descricao?: ReactNode;
   /** Controles à direita do título (filtros, botões). Quebram para baixo em telas estreitas. */
   acoes?: ReactNode;
   rodape?: ReactNode;
@@ -14,8 +16,21 @@ type Props = {
   children: ReactNode;
 };
 
+/** Ícone + título (+ descrição abaixo, alinhada ao texto). Usado pelo Card e por quem monta o próprio cabeçalho. */
+export function TituloCard({ titulo, icone: I, descricao }: { titulo: ReactNode; icone?: Icone; descricao?: ReactNode }) {
+  return (
+    <div className="flex min-w-0 items-start gap-2.5">
+      {I && <I className="mt-0.5 size-6 shrink-0 text-brand-red-700 dark:text-brand-red-500" />}
+      <div className="min-w-0">
+        <h2 className="m-0 font-heading text-xl leading-tight text-brand-red-900 sm:text-[1.375rem] dark:text-white">{titulo}</h2>
+        {descricao && <p className="m-0 mt-0.5 text-[13px] text-foreground-suave">{descricao}</p>}
+      </div>
+    </div>
+  );
+}
+
 /** Caixa padrão do painel, com título opcional (ícone + texto) e área de ações. */
-export default function Card({ titulo, icone: I, acoes, rodape, cantoDestaque, className, children }: Props) {
+export default function Card({ titulo, icone: I, descricao, acoes, rodape, cantoDestaque, className, children }: Props) {
   return (
     <section
       className={cn(
@@ -30,12 +45,7 @@ export default function Card({ titulo, icone: I, acoes, rodape, cantoDestaque, c
       )}
       {(titulo || acoes) && (
         <header className="relative mb-4 flex flex-wrap items-center justify-between gap-3">
-          {titulo && (
-            <h2 className="m-0 flex items-center gap-2.5 font-heading text-xl leading-tight text-brand-red-900 sm:text-[1.375rem] dark:text-white">
-              {I && <I className="size-6 shrink-0 text-brand-red-700 dark:text-brand-red-500" />}
-              {titulo}
-            </h2>
-          )}
+          {titulo && <TituloCard titulo={titulo} icone={I} descricao={descricao} />}
           {acoes && <div className="flex flex-wrap items-center gap-2 max-md:w-full">{acoes}</div>}
         </header>
       )}

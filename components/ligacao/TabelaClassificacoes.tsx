@@ -1,6 +1,5 @@
 "use client";
 
-import Codigo from "@/components/ui/Codigo";
 import DataTable, { type CartaoMobile, type Coluna, type Filtro } from "@/components/ui/DataTable";
 import { IconeBanco } from "@/components/ui/icones";
 import Pill, { type TomPill } from "@/components/ui/Pill";
@@ -45,7 +44,9 @@ const cartao = (c: Classificacao): CartaoMobile => ({
 export default function TabelaClassificacoes({ linhas }: { linhas: Classificacao[] }) {
   return (
     <DataTable
+      semCard
       titulo="Coligadas classificadas fora de loja"
+      descricao="Empresas do RM que não são loja (corporativo, sem operação): não entram como pendência."
       icone={IconeBanco}
       linhas={linhas}
       colunas={colunas}
@@ -55,11 +56,6 @@ export default function TabelaClassificacoes({ linhas }: { linhas: Classificacao
       paginacao={false}
       cartaoMobile={cartao}
       vazio="Nenhuma coligada classificada fora de loja."
-      rodape={
-        <>
-          Tabela <Codigo>dashboard.coligada_classificacao</Codigo>: coligadas aqui não aparecem como pendência.
-        </>
-      }
     />
   );
 }

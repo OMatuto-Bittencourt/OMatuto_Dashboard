@@ -102,6 +102,23 @@ A tela da linha Vendas (`/dre/vendas`) abre o valor por canal: Balcão, Mesa, De
 - A taxa é cerca de 18,7% em todas as lojas e meses: é um percentual cadastrado no Everest, não a comissão do extrato do iFood. A loja 11 está
   sem iFood no Everest de 20 a 31/10/2026, por isso aparece abaixo das outras.
 
+## Tela
+
+- **Cartões:** vendas (com a variação contra o período anterior de mesma duração, só quando ele tem venda em todos os meses), CMV,
+  folha, EBITDA e resultado líquido. Sem dado suficiente (mês incompleto ou subtotal não apurado), o cartão mostra **Não apurado**.
+- **Análise de desempenho** (recolhível; o navegador lembra): divisão da venda entre CMV, folha, EBITDA e outras despesas, só quando as
+  quatro partes são apuradas e positivas e não há mês incompleto (`composicaoReceita`). Evolução do EBITDA em % da venda, com variação
+  em pontos percentuais; mês incompleto aparece vazado e tracejado.
+- **Tabela:** busca por conta ou subconta (abre os grupos necessários), expandir/recolher tudo, coluna de análise em **% da venda**,
+  **Variação** ou só **Valores**. Linhas abertas e modo de análise ficam na URL. Cores: receita em verde, subtotais em vermelho claro,
+  EBITDA em âmbar; na variação, verde/vermelho seguem o tipo da conta (despesa subindo é ruim). No celular, a tabela vira lista por competência.
+- **Painel da conta:** clicar no nome ou num valor abre o detalhamento sem sair do DRE: competência, valor, % da venda, comparação com o
+  mês anterior e com a média do período, evolução, composição (por subconta; sem subconta, por fornecedor ou, nas vendas, por loja) e os
+  maiores lançamentos. Os lançamentos vêm da server action `resumoConta` (`app/(painel)/dre/acoes.ts`), com a mesma máscara de nomes
+  restritos da tela de detalhe. "Ver lançamentos" leva para `/dre/[linha]`.
+- **Exportação:** Excel gerado no navegador, sem dependência (`lib/xlsx.ts` e `lib/dre-exportar.ts`), com todas as contas e subcontas.
+  PDF pela impressão do navegador, em paisagem, com todos os grupos abertos.
+
 ## Acesso
 
 Nas linhas marcadas como `restrito` (folha, pessoas físicas e cartão), nomes e observações só vão para `admin` e `master`. O corte é feito no
@@ -138,4 +155,4 @@ lá (`lib/dre-livro.ts`), em menos de 1 s.
 
 ## Testes
 
-`npm test` cobre montagem, subtotais, linhas sem dado, análises, período padrão, filtros, comparação da folha, a fonte da folha na Visão geral, vendas por canal e taxa do iFood.
+`npm test` cobre montagem, subtotais, linhas sem dado, análises, período padrão, filtros, comparação da folha, a fonte da folha na Visão geral, vendas por canal, taxa do iFood, busca, período anterior, divisão da venda e a planilha exportada.

@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useEffect, useMemo, useState, type ReactNode } from "react";
 import { cn } from "@/lib/cn";
-import Card from "./Card";
+import Card, { TituloCard } from "./Card";
 import { useFiltrosMobile } from "./FiltrosMobile";
 import { IconeBusca, IconeChevronDireita, IconeEstrela, IconeLimpar, IconeOrdenar, IconeSetaBaixo, IconeSetaCima, type Icone } from "./icones";
 import MenuAcoes, { type Acao } from "./MenuAcoes";
@@ -48,6 +48,8 @@ type Props<T> = {
   chave: (l: T) => string;
   titulo?: ReactNode;
   icone?: Icone;
+  /** Linha de apoio abaixo do título. */
+  descricao?: ReactNode;
   busca?: { placeholder: string; texto: (l: T) => string };
   filtros?: Filtro<T>[];
   ordemInicial?: Ordem;
@@ -111,6 +113,7 @@ export default function DataTable<T>({
   chave,
   titulo,
   icone,
+  descricao,
   busca,
   filtros = [],
   ordemInicial,
@@ -418,13 +421,18 @@ export default function DataTable<T>({
   if (semCard)
     return (
       <div className="min-w-0">
-        {controles && <div className="mb-4">{controles}</div>}
+        {(titulo || controles) && (
+          <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
+            {titulo && <TituloCard titulo={titulo} icone={icone} descricao={descricao} />}
+            {controles}
+          </div>
+        )}
         {conteudo}
         {rodape && <div className="mt-3 text-[13px] italic text-muted-foreground">{rodape}</div>}
       </div>
     );
   return (
-    <Card titulo={titulo} icone={icone} acoes={controles || undefined} rodape={rodape}>
+    <Card titulo={titulo} icone={icone} descricao={descricao} acoes={controles || undefined} rodape={rodape}>
       {conteudo}
     </Card>
   );

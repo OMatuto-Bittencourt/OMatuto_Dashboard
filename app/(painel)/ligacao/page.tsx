@@ -1,16 +1,17 @@
 import TabelaClassificacoes from "@/components/ligacao/TabelaClassificacoes";
 import TabelaLigacoes from "@/components/ligacao/TabelaLigacoes";
 import TabelaPendencias from "@/components/ligacao/TabelaPendencias";
+import Abas, { type Aba } from "@/components/ui/Abas";
 import KpiCard from "@/components/ui/KpiCard";
 import PageHeader from "@/components/ui/PageHeader";
-import { IconeBanco, IconeLink, IconeLinkQuebrado, IconeUsuarios } from "@/components/ui/icones";
+import { IconeAlerta, IconeBanco, IconeLink, IconeLinkQuebrado, IconeUsuarios } from "@/components/ui/icones";
 import { fmtBRL, fmtInt } from "@/lib/format";
 import { classificacoes, ligacoes, pendencias } from "@/lib/queries";
 
 export const dynamic = "force-dynamic";
 
-export default async function Page() {
-  const [lig, pend, cls] = await Promise.all([ligacoes(), pendencias(), classificacoes()]);
+export default async function Page({ searchParams }: { searchParams: Promise<{ aba?: string | string[] }> }) {
+  const [lig, pend, cls, sp] = await Promise.all([ligacoes(), pendencias(), classificacoes(), searchParams]);
   const lojasSem = pend.filter((p) => p.tipo === "LOJA_SEM_COLIGADA");
   const colSem = pend.filter((p) => p.tipo === "COLIGADA_SEM_LOJA");
   const lojasLigadas = new Set(lig.map((l) => l.loja_id)).size;
@@ -57,9 +58,19 @@ export default async function Page() {
         />
       </section>
 
-      <TabelaPendencias linhas={pend} />
-      <TabelaLigacoes linhas={lig} />
-      <TabelaClassificacoes linhas={cls} />
+      <Abas
+        rotulo="Tabelas de ligação"
+        parametro="aba"
+        inicial={typeof sp.aba === "string" ? sp.aba : undefined}
+        abas={[
+          // Pendências só aparecem quando existem, na frente, para não passarem despercebidas.
+          ...(pend.length
+            ? [{ id: "pendencias", rotulo: "Pendências", icone: <IconeAlerta />, contagem: pend.length, tom: "alerta", conteudo: <TabelaPendencias linhas={pend} /> } satisfies Aba]
+            : []),
+          { id: "ligacoes", rotulo: "Ligações vigentes", icone: <IconeLink />, contagem: lig.length, conteudo: <TabelaLigacoes linhas={lig} /> },
+          { id: "fora-de-loja", rotulo: "Coligadas classificadas fora de loja", icone: <IconeBanco />, contagem: cls.length, conteudo: <TabelaClassificacoes linhas={cls} /> },
+        ]}
+      />
     </div>
   );
 }
