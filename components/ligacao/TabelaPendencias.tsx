@@ -67,7 +67,9 @@ const cartao = (p: Pendencia): CartaoMobile => ({
 export default function TabelaPendencias({ linhas }: { linhas: Pendencia[] }) {
   return (
     <DataTable
+      semCard
       titulo="Pendências"
+      descricao="Lojas com venda sem coligada e coligadas com funcionários ativos sem loja."
       icone={IconeAlerta}
       linhas={linhas}
       colunas={colunas}

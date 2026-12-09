@@ -7,11 +7,12 @@ import Pill from "@/components/ui/Pill";
 import { fmtCnpj, fmtData, fmtInt } from "@/lib/format";
 import type { Ligacao } from "@/lib/queries";
 
+/** Início da vigência e a situação: "atual" ou até quando valeu. */
 const PillVigencia = ({ l }: { l: Ligacao }) => (
-  <span className="inline-flex items-center gap-1.5 whitespace-nowrap">
-    {fmtData(l.vigente_de)} →{" "}
+  <span className="inline-flex items-center gap-2.5 whitespace-nowrap" title={`Vigente de ${fmtData(l.vigente_de)}${l.vigente_ate ? ` até ${fmtData(l.vigente_ate)}` : " até hoje"}`}>
+    <span className="tabular-nums">{fmtData(l.vigente_de)}</span>
     {l.vigente_ate ? (
-      fmtData(l.vigente_ate)
+      <Pill tom="neutro">até {fmtData(l.vigente_ate)}</Pill>
     ) : (
       <Pill tom="sucesso" ponto>
         atual
@@ -43,7 +44,7 @@ const colunas: Coluna<Ligacao>[] = [
     ),
   },
   { id: "vigencia", titulo: "Vigência", ordenar: (l) => l.vigente_de, celula: (l) => <PillVigencia l={l} />, classe: "whitespace-nowrap" },
-  { id: "ativos", titulo: "Func. ativos", alinhar: "direita", ordenar: (l) => l.ativos, celula: (l) => fmtInt(l.ativos) },
+  { id: "ativos", titulo: "Func. ativos", alinhar: "centro", ordenar: (l) => l.ativos, celula: (l) => fmtInt(l.ativos) },
   {
     id: "obs",
     titulo: "Observação",
@@ -100,7 +101,9 @@ const cartao = (l: Ligacao): CartaoMobile => ({
 export default function TabelaLigacoes({ linhas }: { linhas: Ligacao[] }) {
   return (
     <DataTable
+      semCard
       titulo="Ligações vigentes"
+      descricao="Relação de lojas do Colibri e suas respectivas coligadas no RM."
       icone={IconeLink}
       linhas={linhas}
       colunas={colunas}
