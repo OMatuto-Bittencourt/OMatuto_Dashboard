@@ -185,3 +185,25 @@ export const IconeRelogio = criar(
   </>,
 );
 export const IconeSacola = criar(<path d="M6 2 3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4ZM3 6h18M16 10a4 4 0 0 1-8 0" />);
+
+/* DRE e exportação */
+export const IconeChevronCima = criar(<path d="m18 15-6-6-6 6" />);
+export const IconeExpandir = criar(<path d="m7 15 5 5 5-5M7 9l5-5 5 5" />);
+export const IconeRecolher = criar(<path d="m7 20 5-5 5 5M7 4l5 5 5-5" />);
+export const IconeDownload = criar(<path d="M12 15V3m0 12-4-4m4 4 4-4M2 17l.6 2.5A2 2 0 0 0 4.5 21h15a2 2 0 0 0 1.9-1.5L22 17" />);
+export const IconeCamadas = criar(
+  <path d="M12.8 2.2a2 2 0 0 0-1.6 0L2.6 6.1a1 1 0 0 0 0 1.8l8.6 3.9a2 2 0 0 0 1.6 0l8.6-3.9a1 1 0 0 0 0-1.8ZM2 12a1 1 0 0 0 .6.9l8.6 3.9a2 2 0 0 0 1.6 0l8.6-3.9A1 1 0 0 0 22 12M2 17a1 1 0 0 0 .6.9l8.6 3.9a2 2 0 0 0 1.6 0l8.6-3.9A1 1 0 0 0 22 17" />,
+);
+export const IconePlanilha = criar(
+  <>
+    <rect x="3" y="3" width="18" height="18" rx="2" />
+    <path d="M3 9h18M3 15h18M9 3v18" />
+  </>,
+);
+export const IconeImpressora = criar(
+  <>
+    <path d="M6 9V3h12v6M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2" />
+    <rect x="6" y="14" width="12" height="8" rx="1" />
+  </>,
+);
+export const IconeTendencia = criar(<path d="M22 7 13.5 15.5 8.5 10.5 2 17M16 7h6v6" />);

@@ -86,9 +86,77 @@ export const participacao = (valor: number | null, vendas: number | null): numbe
 export const variacao = (atual: number | null, anterior: number | null): number | null =>
   atual === null || anterior === null || anterior === 0 ? null : (atual - anterior) / Math.abs(anterior);
 
+/** Tipo financeiro da linha, para a cor e a etiqueta: a regra vem do modelo (sinal e tipo), nunca do valor. */
+export type ClasseLinha = "receita" | "despesa" | "subtotal" | "informativo";
+export const classeLinha = (l: Pick<LinhaModelo, "tipo" | "sinal">): ClasseLinha =>
+  l.tipo === "calculada" ? "subtotal" : l.tipo === "informativo" ? "informativo" : l.sinal > 0 ? "receita" : "despesa";
+
+const normalizar = (s: string) => s.normalize("NFD").replace(/\p{M}/gu, "").toLowerCase().trim();
+
+/**
+ * Busca por nome de conta ou subconta. Devolve as linhas que aparecem (a que bate, seus pais e, se um pai bate, todos os filhos)
+ * e os pais que precisam abrir para mostrar uma subconta encontrada. Termo vazio = `null` (mostra tudo).
+ */
+export function buscarLinhas(linhas: LinhaDre[], termo: string): { visiveis: Set<string>; abrir: string[] } | null {
+  const t = normalizar(termo);
+  if (!t) return null;
+  const visiveis = new Set<string>();
+  const abrir: string[] = [];
+  const visitar = (l: LinhaDre, paiBate: boolean): boolean => {
+    const bate = normalizar(l.nome).includes(t);
+    let filhoBate = false;
+    // Subconta sem valor no período não aparece na tabela: não pode ser resultado da busca.
+    for (const f of l.filhos) if (f.total !== null && visitar(f, paiBate || bate)) filhoBate = true;
+    if (bate || filhoBate || paiBate) visiveis.add(l.codigo);
+    if (filhoBate) abrir.push(l.codigo);
+    return bate || filhoBate;
+  };
+  for (const l of linhas) visitar(l, false);
+  return { visiveis, abrir };
+}
+
+/** Mês anterior: "2026-01" → "2025-12". */
+export function mesAnterior(mes: string): string {
+  const [a, m] = mes.split("-").map(Number);
+  return m === 1 ? `${a - 1}-12` : `${a}-${String(m - 1).padStart(2, "0")}`;
+}
+
+/** Período de mesma duração logo antes do escolhido (jul–out → mar–jun). */
+export function periodoAnterior(de: string, ate: string): { de: string; ate: string } {
+  const n = (m: string) => Number(m.slice(0, 4)) * 12 + Number(m.slice(5, 7)) - 1;
+  const meses = n(ate) - n(de) + 1;
+  let fim = mesAnterior(de);
+  let ini = fim;
+  for (let i = 1; i < meses; i++) ini = mesAnterior(ini);
+  return { de: ini, ate: fim };
+}
+
+export type FatiaReceita = { id: "cmv" | "folha" | "ebitda" | "outras"; nome: string; pct: number };
+
+/**
+ * Quanto da venda foi para CMV, folha, o que sobrou de EBITDA e o resto (impostos, descartáveis, ocupação...). Só existe quando as
+ * quatro partes são apuradas e positivas: com prejuízo ou linha faltando, a "pizza" não fecha em 100% e induziria a erro.
+ */
+export function composicaoReceita(linhas: LinhaDre[]): FatiaReceita[] | null {
+  const v = (c: string) => acharLinha(linhas, c)?.total ?? null;
+  const vendas = v("vendas");
+  const [cmv, folha, ebitda] = [v("cmv"), v("folha"), v("ebitda")];
+  if (!vendas || vendas <= 0 || cmv === null || folha === null || ebitda === null) return null;
+  const outras = vendas - cmv - folha - ebitda;
+  if ([cmv, folha, ebitda, outras].some((x) => x < 0)) return null;
+  return [
+    { id: "cmv", nome: "CMV (compras)", pct: cmv / vendas },
+    { id: "folha", nome: "Folha de pagamento", pct: folha / vendas },
+    { id: "ebitda", nome: "EBITDA parcial", pct: ebitda / vendas },
+    { id: "outras", nome: "Outras despesas", pct: outras / vendas },
+  ];
+}
+
 /* ---------- Período e filtros da URL ---------- */
 
-export type Analise = "vertical" | "horizontal";
+/** vertical = % da venda; horizontal = variação contra o mês anterior; valores = só o valor. */
+export type Analise = "vertical" | "horizontal" | "valores";
+export const ANALISES: Analise[] = ["vertical", "horizontal", "valores"];
 export type FiltrosDre = { de: string; ate: string; loja?: string; abertas: string[]; analise: Analise };
 export type ParamsDre = Partial<Record<"de" | "ate" | "loja" | "abertas" | "analise", string | string[]>>;
 
@@ -125,7 +193,7 @@ export function lerFiltros(
     ate,
     loja: lojas.includes(loja) ? loja : undefined,
     abertas: [...new Set(texto(sp.abertas).split(","))].filter((c) => linhas.includes(c)),
-    analise: texto(sp.analise) === "horizontal" ? "horizontal" : "vertical",
+    analise: ANALISES.find((a) => a === texto(sp.analise)) ?? "vertical",
   };
 }
 

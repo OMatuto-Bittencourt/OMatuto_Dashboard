@@ -80,9 +80,9 @@ export default function Shell({ usuario, admin, pendencias, personagem, aviso, c
   }, [gaveta]);
 
   return (
-    <div className="min-h-dvh bg-background font-interface text-foreground lg:grid lg:grid-cols-[232px_minmax(0,1fr)]">
+    <div className="min-h-dvh bg-background font-interface text-foreground lg:grid lg:grid-cols-[232px_minmax(0,1fr)] print:block">
       {/* ---------- Barra lateral (desktop) ---------- */}
-      <aside className="sticky top-0 hidden h-dvh lg:block">
+      <aside className="sticky top-0 hidden h-dvh lg:block print:hidden!">
         <Lateral personagem={personagem} admin={admin} />
       </aside>
 
@@ -119,7 +119,7 @@ export default function Shell({ usuario, admin, pendencias, personagem, aviso, c
         {aviso}
 
         {/* ---------- Barra superior (desktop) ---------- */}
-        <header className="relative hidden h-14 items-center justify-end gap-2 bg-linear-to-r from-brand-red-900 via-brand-red-800 to-brand-red-900 px-6 lg:flex">
+        <header className="relative hidden h-14 items-center justify-end gap-2 print:hidden! bg-linear-to-r from-brand-red-900 via-brand-red-800 to-brand-red-900 px-6 lg:flex">
           <svg className="pointer-events-none absolute left-0 top-0 h-full w-48" viewBox="0 0 192 56" preserveAspectRatio="none" aria-hidden>
             <path d="M0 56C18 22 70 4 150 0H192C104 6 40 26 22 56Z" fill="var(--color-brand-earth-400)" />
           </svg>
@@ -131,7 +131,7 @@ export default function Shell({ usuario, admin, pendencias, personagem, aviso, c
         </header>
 
         {/* ---------- Cabeçalho (mobile) ---------- */}
-        <header className="relative bg-linear-to-b from-brand-red-800 to-brand-red-900 pb-5 text-white lg:hidden">
+        <header className="relative bg-linear-to-b from-brand-red-800 to-brand-red-900 pb-5 text-white lg:hidden print:hidden">
           <div className="flex h-16 items-center justify-between px-3">
             <button
               type="button"

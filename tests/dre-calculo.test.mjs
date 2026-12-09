@@ -1,7 +1,7 @@
 // Rodar: npm test   (usa o executor nativo do Node; não precisa de banco)
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { acharLinha, deliveryComTaxa, folhaBate, folhaDoMes, itensDaLinha, lerFiltros, montarDre, participacao, periodoPadrao, serieComFolha, somarCanais, somarFolha, urlDre, variacao } from "../lib/dre-calculo.ts";
+import { acharLinha, buscarLinhas, classeLinha, composicaoReceita, deliveryComTaxa, folhaBate, folhaDoMes, itensDaLinha, lerFiltros, mesAnterior, montarDre, participacao, periodoAnterior, periodoPadrao, serieComFolha, somarCanais, somarFolha, urlDre, variacao } from "../lib/dre-calculo.ts";
 
 const L = (codigo, ordem, tipo, sinal, pai = null) => ({ codigo, pai, ordem, nome: codigo, tipo, sinal, restrito: false, descricao: null });
 const MODELO = [
@@ -141,4 +141,48 @@ test("taxa do iFood ao lado do delivery: sem lançamento é null, não zero", ()
   const taxas = [{ mes: "2026-10", loja_id: "a", valor: 18 }, { mes: "2026-10", loja_id: "a", valor: 2 }];
   assert.deepEqual(deliveryComTaxa(canais, taxas, "loja_id"), [{ chave: "b", delivery: 200, taxa: null }, { chave: "a", delivery: 100, taxa: 20 }]);
   assert.deepEqual(deliveryComTaxa(canais, taxas, "mes"), [{ chave: "2026-10", delivery: 300, taxa: 20 }]);
+});
+
+test("modo Valores na URL; valor desconhecido volta para % da venda", () => {
+  const ler = (analise) => lerFiltros({ analise }, MESES, [], []).analise;
+  assert.deepEqual([ler("valores"), ler("horizontal"), ler("xyz")], ["valores", "horizontal", "vertical"]);
+});
+
+test("busca acha subconta, abre o pai e ignora acento e caixa", () => {
+  const d = montarDre(MODELO, OUT, ["2026-10"]);
+  const r = buscarLinhas(d, "BEBÍDAS".replace("Í", "I"));
+  assert.deepEqual([...r.visiveis].sort(), ["cmv", "cmv_bebidas"]);
+  assert.deepEqual(r.abrir, ["cmv"]);
+  // O pai bate: aparece com todas as subcontas, sem precisar abrir.
+  assert.deepEqual([...buscarLinhas(d, "cmv").visiveis].sort(), ["cmv", "cmv_alimentos", "cmv_bebidas"]);
+  assert.equal(buscarLinhas(d, "  "), null);
+  assert.equal(buscarLinhas(d, "não existe").visiveis.size, 0);
+});
+
+test("classe da linha vem do modelo", () => {
+  assert.deepEqual(
+    ["vendas", "cmv", "ebitda", "equipamentos"].map((c) => classeLinha(MODELO.find((l) => l.codigo === c))),
+    ["receita", "despesa", "subtotal", "informativo"],
+  );
+});
+
+test("período anterior tem a mesma duração e atravessa o ano", () => {
+  assert.equal(mesAnterior("2026-01"), "2025-12");
+  assert.deepEqual(periodoAnterior("2026-07", "2026-10"), { de: "2026-03", ate: "2026-06" });
+  assert.deepEqual(periodoAnterior("2026-02", "2026-02"), { de: "2026-01", ate: "2026-01" });
+  assert.deepEqual(periodoAnterior("2026-01", "2026-03"), { de: "2025-10", ate: "2025-12" });
+});
+
+test("composição da venda fecha 100% e some com prejuízo", () => {
+  const d = montarDre(MODELO, OUT, ["2026-10"]);
+  const c = composicaoReceita(d);
+  perto(c.reduce((s, f) => s + f.pct, 0), 1);
+  perto(c.find((f) => f.id === "outras").pct, 525908.91 / 15291660.17);
+  const prejuizo = montarDre(MODELO, [...OUT, V("2026-10", "folha", 20e6)], ["2026-10"]);
+  assert.equal(composicaoReceita(prejuizo), null);
+});
+
+test("busca ignora subconta sem valor no período (a tabela não a mostra)", () => {
+  const d = montarDre(MODELO, OUT.filter((v) => v.linha !== "cmv_bebidas"), ["2026-10"]);
+  assert.equal(buscarLinhas(d, "bebidas").visiveis.size, 0);
 });
