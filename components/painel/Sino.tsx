@@ -2,13 +2,18 @@
 
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
-import { IconeLinkQuebrado, IconeSino } from "@/components/ui/icones";
+import { IconeChevronDireita, IconeLinkQuebrado, IconeMensagem, IconeSino } from "@/components/ui/icones";
+import AlertasWhatsapp from "./AlertasWhatsapp";
 
 export type ItemPendencia = { id: string; titulo: string; detalhe: string };
 
-/** Sino da barra superior: lista as pendências de ligação Colibri × RM. Ponto amarelo = há pendência. */
+/**
+ * Sino da barra superior: atalho para os alertas no WhatsApp e lista das pendências de ligação Colibri × RM.
+ * Ponto amarelo = há pendência.
+ */
 export default function Sino({ itens }: { itens: ItemPendencia[] }) {
   const [aberto, setAberto] = useState(false);
+  const [alertas, setAlertas] = useState(false);
   const caixa = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
@@ -30,7 +35,7 @@ export default function Sino({ itens }: { itens: ItemPendencia[] }) {
         type="button"
         onClick={() => setAberto((a) => !a)}
         aria-expanded={aberto}
-        aria-label={n ? `Pendências: ${n}` : "Sem pendências"}
+        aria-label={n ? `Notificações. Pendências: ${n}` : "Notificações. Sem pendências"}
         className="relative grid size-10 cursor-pointer place-items-center rounded-full border-0 bg-transparent p-0 text-white transition hover:bg-white/12"
       >
         <IconeSino className="size-5.5" />
@@ -38,6 +43,23 @@ export default function Sino({ itens }: { itens: ItemPendencia[] }) {
       </button>
       {aberto && (
         <div className="absolute right-0 top-[calc(100%+8px)] z-40 w-[min(22rem,calc(100vw-1.5rem))] overflow-hidden rounded-xl border border-border bg-surface text-sm text-foreground shadow-xl dark:shadow-black/50">
+          <button
+            type="button"
+            onClick={() => {
+              setAberto(false);
+              setAlertas(true);
+            }}
+            className="flex w-full cursor-pointer items-center gap-3 border-0 border-b border-border bg-brand-earth-400/12 px-4 py-3 text-left text-foreground hover:bg-brand-earth-400/22"
+          >
+            <span className="grid size-8 shrink-0 place-items-center rounded-lg bg-brand-red-700 text-white">
+              <IconeMensagem className="size-4.5" />
+            </span>
+            <span className="min-w-0 flex-1">
+              <span className="block font-semibold">Alertas no WhatsApp</span>
+              <span className="block text-xs text-muted-foreground">Dias, horário, limites e prévia</span>
+            </span>
+            <IconeChevronDireita className="size-4 shrink-0 text-muted-foreground" />
+          </button>
           <p className="m-0 border-b border-border px-4 py-3 font-semibold">Pendências de ligação Colibri × RM</p>
           {n === 0 ? (
             <p className="m-0 px-4 py-6 text-center text-muted-foreground">Nenhuma pendência. Tudo ligado.</p>
@@ -63,6 +85,7 @@ export default function Sino({ itens }: { itens: ItemPendencia[] }) {
           </Link>
         </div>
       )}
+      <AlertasWhatsapp aberta={alertas} aoFechar={() => setAlertas(false)} />
     </div>
   );
 }
